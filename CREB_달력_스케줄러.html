@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CREB ERP — 달력 스케줄러</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#F4F6FA;color:#1E2533;font-size:13px;padding:24px;}
+.wrap{max-width:900px;margin:0 auto;}
+.page-title{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;color:#1E2533;}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+.cal-title{font-size:14px;font-weight:600;color:#1E2533;}
+.top-right{display:flex;align-items:center;gap:8px;}
+.nav-btn{background:#fff;border:1px solid #E2E8F0;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;color:#64748B;}
+.nav-btn:hover{background:#F8FAFC;}
+.view-tabs{display:flex;border:1px solid #E2E8F0;border-radius:6px;overflow:hidden;}
+.view-tab{padding:4px 12px;font-size:11px;font-weight:500;cursor:pointer;color:#64748B;background:none;border:none;}
+.view-tab.on{background:#EFF6FF;color:#2563EB;font-weight:700;}
+.role-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.role-tab{padding:5px 12px;border-radius:6px;border:1px solid #E2E8F0;font-size:11px;font-weight:500;cursor:pointer;color:#64748B;background:#fff;}
+.role-tab.on{background:#EFF6FF;color:#2563EB;border-color:#BFDBFE;font-weight:700;}
+.summary-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;}
+.sum-card{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:10px 14px;}
+.sum-label{font-size:10px;color:#94A3B8;margin-bottom:4px;}
+.sum-val{font-size:20px;font-weight:700;}
+.legend{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap;align-items:center;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#64748B;}
+.leg-dot{width:8px;height:8px;border-radius:50%;}
+.divider{width:1px;height:14px;background:#E2E8F0;}
+.cal-box{background:#fff;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden;margin-bottom:12px;}
+.day-hds{display:grid;grid-template-columns:repeat(7,1fr);background:#F8FAFC;}
+.day-hd{text-align:center;font-size:10px;font-weight:700;color:#94A3B8;padding:8px 0;}
+.days-grid{display:grid;grid-template-columns:repeat(7,1fr);}
+.day-cell{min-height:76px;padding:4px;border-right:1px solid #F1F5F9;border-bottom:1px solid #F1F5F9;cursor:pointer;transition:background .1s;}
+.day-cell:hover{background:#F8FAFC;}
+.day-cell.other{opacity:.3;}
+.day-cell.selected{background:#EFF6FF;}
+.day-num{font-size:11px;font-weight:500;width:22px;height:22px;display:flex;align-items:center;justify-content:center;margin-bottom:2px;border-radius:50%;color:#374151;}
+.day-cell.today .day-num{background:#2563EB;color:#fff;}
+.ev-chip{font-size:9px;font-weight:600;padding:1px 5px;border-radius:3px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
+.ev-chip.install{background:#E1F5EE;color:#0F6E56;}
+.ev-chip.cs{background:#FAEEDA;color:#854F0B;}
+.ev-chip.meeting{background:#E6F1FB;color:#185FA5;}
+.week-box{background:#fff;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden;margin-bottom:12px;}
+.week-hd-row{display:grid;grid-template-columns:48px repeat(7,1fr);background:#F8FAFC;}
+.week-day-hd{text-align:center;padding:8px 4px;border-left:1px solid #E2E8F0;}
+.week-day-hd .wdname{font-size:9px;color:#94A3B8;font-weight:700;}
+.week-day-hd .wdnum{font-size:15px;font-weight:600;color:#374151;}
+.week-day-hd.today .wdnum{background:#2563EB;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;margin:0 auto;}
+.week-body{display:grid;grid-template-columns:48px repeat(7,1fr);}
+.time-col{display:flex;flex-direction:column;}
+.time-slot{height:44px;display:flex;align-items:flex-start;padding:2px 6px;font-size:9px;color:#94A3B8;border-bottom:1px solid #F1F5F9;}
+.day-col{border-left:1px solid #F1F5F9;position:relative;}
+.day-slot{height:44px;border-bottom:1px solid #F1F5F9;}
+.week-ev{position:absolute;left:2px;right:2px;border-radius:4px;padding:2px 5px;font-size:9px;font-weight:600;overflow:hidden;cursor:pointer;z-index:1;}
+.week-ev.install{background:#E1F5EE;color:#0F6E56;border-left:2px solid #1D9E75;}
+.week-ev.cs{background:#FAEEDA;color:#854F0B;border-left:2px solid #EF9F27;}
+.week-ev.meeting{background:#E6F1FB;color:#185FA5;border-left:2px solid #378ADD;}
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.panel{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;}
+.panel-title{font-size:12px;font-weight:700;color:#1E2533;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.ev-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;border:1px solid #E2E8F0;margin-bottom:6px;cursor:pointer;transition:all .1s;}
+.ev-row:hover{background:#F8FAFC;}
+.ev-row.selected{border-color:#2563EB;background:#EFF6FF;}
+.ev-badge{font-size:9px;font-weight:600;padding:2px 7px;border-radius:3px;flex-shrink:0;}
+.ev-badge.install{background:#E1F5EE;color:#0F6E56;}
+.ev-badge.cs{background:#FAEEDA;color:#854F0B;}
+.ev-badge.meeting{background:#E6F1FB;color:#185FA5;}
+.ev-name{font-size:11px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1E2533;}
+.ev-date{font-size:10px;color:#94A3B8;flex-shrink:0;}
+.who-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.detail-empty{font-size:12px;color:#94A3B8;text-align:center;padding:24px 0;line-height:1.8;}
+.detail-type{display:inline-flex;align-items:center;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:600;margin-bottom:10px;}
+.detail-type.install{background:#E1F5EE;color:#0F6E56;}
+.detail-type.cs{background:#FAEEDA;color:#854F0B;}
+.detail-type.meeting{background:#E6F1FB;color:#185FA5;}
+.detail-name{font-size:14px;font-weight:700;color:#1E2533;margin-bottom:12px;}
+.detail-rows{display:flex;flex-direction:column;gap:8px;}
+.detail-row{display:flex;gap:10px;font-size:11px;}
+.detail-key{color:#94A3B8;width:50px;flex-shrink:0;}
+.detail-val{color:#1E2533;font-weight:500;}
+.no-ev{font-size:11px;color:#94A3B8;text-align:center;padding:16px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="page-title">
+    <svg width="80" height="22" viewBox="0 0 110 34" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#60A5FA"/><stop offset="100%" style="stop-color:#1D4ED8"/></linearGradient></defs>
+      <path d="M18,3 A13,13 0 0,0 5,16 A13,13 0 0,0 18,29" fill="none" stroke="url(#lg)" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M13,8 A8,8 0 0,0 5,16 A8,8 0 0,0 13,24" fill="none" stroke="url(#lg)" stroke-width="2.8" stroke-linecap="round"/>
+      <text x="24" y="22" font-family="Montserrat,Arial,sans-serif" font-size="16" font-weight="800" letter-spacing="2" fill="#1E2533">CREB</text>
+    </svg>
+    <span style="color:#94A3B8;font-weight:400;">|</span>
+    <i class="fa-solid fa-calendar-days" style="color:#2563EB;"></i>
+    달력 스케줄러
+  </div>
+
+  <div class="top-bar">
+    <div class="cal-title">2026년 5월</div>
+    <div class="top-right">
+      <button class="nav-btn">◀</button>
+      <button class="nav-btn">▶</button>
+      <div class="view-tabs">
+        <div class="view-tab on" onclick="setView('month')">월간</div>
+        <div class="view-tab" onclick="setView('week')">주간</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="role-tabs">
+    <div class="role-tab" onclick="setRole('all')"><i class="fa-solid fa-users"></i> 전체 (관리자)</div>
+    <div class="role-tab on" onclick="setRole('ops')"><i class="fa-solid fa-screwdriver-wrench"></i> 현장 엔지니어</div>
+    <div class="role-tab" onclick="setRole('sales')"><i class="fa-solid fa-briefcase"></i> 영업사원</div>
+  </div>
+
+  <div class="summary-row">
+    <div class="sum-card"><div class="sum-label">전체 일정</div><div class="sum-val" id="s-total" style="color:#2563EB;">0</div></div>
+    <div class="sum-card"><div class="sum-label">설치</div><div class="sum-val" id="s-install" style="color:#1D9E75;">0</div></div>
+    <div class="sum-card"><div class="sum-label">CS 요청</div><div class="sum-val" id="s-cs" style="color:#EF9F27;">0</div></div>
+    <div class="sum-card"><div class="sum-label">미팅</div><div class="sum-val" id="s-meet" style="color:#639922;">0</div></div>
+  </div>
+
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#1D9E75;"></div>설치</div>
+    <div class="leg"><div class="leg-dot" style="background:#EF9F27;"></div>CS</div>
+    <div class="leg"><div class="leg-dot" style="background:#378ADD;"></div>미팅</div>
+    <div class="divider"></div>
+    <div class="leg"><div class="leg-dot" style="background:#1D9E75;"></div>김현수</div>
+    <div class="leg"><div class="leg-dot" style="background:#EF9F27;"></div>박철수</div>
+    <div class="leg"><div class="leg-dot" style="background:#378ADD;"></div>이준혁</div>
+    <div class="leg"><div class="leg-dot" style="background:#D85A30;"></div>정다현</div>
+  </div>
+
+  <div id="view-month">
+    <div class="cal-box">
+      <div class="day-hds">
+        <div class="day-hd">일</div><div class="day-hd">월</div><div class="day-hd">화</div>
+        <div class="day-hd">수</div><div class="day-hd">목</div><div class="day-hd">금</div><div class="day-hd">토</div>
+      </div>
+      <div class="days-grid" id="cal-days"></div>
+    </div>
+  </div>
+
+  <div id="view-week" style="display:none;">
+    <div class="week-box">
+      <div class="week-hd-row">
+        <div></div>
+        <div class="week-day-hd"><div class="wdname">월</div><div class="wdnum">25</div></div>
+        <div class="week-day-hd today"><div class="wdname">화</div><div class="wdnum">26</div></div>
+        <div class="week-day-hd"><div class="wdname">수</div><div class="wdnum">27</div></div>
+        <div class="week-day-hd"><div class="wdname">목</div><div class="wdnum">28</div></div>
+        <div class="week-day-hd"><div class="wdname">금</div><div class="wdnum">29</div></div>
+        <div class="week-day-hd"><div class="wdname">토</div><div class="wdnum">30</div></div>
+        <div class="week-day-hd"><div class="wdname">일</div><div class="wdnum">31</div></div>
+      </div>
+      <div class="week-body">
+        <div class="time-col" id="time-col"></div>
+        <div class="day-col" id="wc0"></div><div class="day-col" id="wc1"></div>
+        <div class="day-col" id="wc2"></div><div class="day-col" id="wc3"></div>
+        <div class="day-col" id="wc4"></div><div class="day-col" id="wc5"></div>
+        <div class="day-col" id="wc6"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-row">
+    <div class="panel">
+      <div class="panel-title"><i class="fa-solid fa-list" style="color:#2563EB;"></i> 일정 목록</div>
+      <div id="ev-list"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><i class="fa-solid fa-info-circle" style="color:#2563EB;"></i> <span id="detail-head">일정을 클릭하세요</span></div>
+      <div id="detail-body"><div class="detail-empty">달력 또는 목록에서<br>일정을 선택하면<br>상세 정보가 표시됩니다.</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const HOURS=['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00'];
+const W_DATES=[25,26,27,28,29,30,31];
+const BG={install:'#E1F5EE',cs:'#FAEEDA',meeting:'#E6F1FB'};
+const COLOR={install:'#0F6E56',cs:'#854F0B',meeting:'#185FA5'};
+const BORDER={install:'#1D9E75',cs:'#EF9F27',meeting:'#378ADD'};
+const LABEL={install:'설치',cs:'CS',meeting:'미팅'};
+
+const events=[
+  {id:1,day:6,hour:10,type:'install',name:'강남 코다리와만남',detail:'POS 설치',time:'10:00',addr:'강남구 역삼동 123',who:'김현수',whoColor:'#1D9E75',role:['all','ops']},
+  {id:2,day:8,hour:14,type:'meeting',name:'송파 버거하우스',detail:'신규 계약 미팅',time:'14:00',addr:'송파구 방이동 45',who:'이준혁',whoColor:'#378ADD',role:['all','sales']},
+  {id:3,day:12,hour:11,type:'cs',name:'마포 한우리식당',detail:'단말기 오류 처리',time:'11:00',addr:'마포구 합정동 67',who:'박철수',whoColor:'#EF9F27',role:['all','ops']},
+  {id:4,day:13,hour:16,type:'meeting',name:'홍대 카페모카',detail:'요기오더 계약 미팅',time:'16:00',addr:'마포구 서교동 89',who:'정다현',whoColor:'#D85A30',role:['all','sales']},
+  {id:5,day:15,hour:9,type:'install',name:'서초 벳닥터',detail:'요기오더 태블릿 설치',time:'09:30',addr:'서초구 방배동 11',who:'김현수',whoColor:'#1D9E75',role:['all','ops']},
+  {id:6,day:19,hour:13,type:'cs',name:'강북 분식집',detail:'영수증 프린터 교체',time:'13:00',addr:'강북구 수유동 22',who:'박철수',whoColor:'#EF9F27',role:['all','ops']},
+  {id:7,day:20,hour:15,type:'meeting',name:'여의도 한식당',detail:'POS 계약 미팅',time:'15:00',addr:'영등포구 여의도동 33',who:'이준혁',whoColor:'#378ADD',role:['all','sales']},
+  {id:8,day:22,hour:10,type:'install',name:'강남 스시집',detail:'POS+키오스크 설치',time:'10:00',addr:'강남구 청담동 44',who:'박철수',whoColor:'#EF9F27',role:['all','ops']},
+  {id:9,day:26,hour:11,type:'install',name:'잠실 치킨집',detail:'요기오더 설치',time:'11:00',addr:'송파구 잠실동 55',who:'김현수',whoColor:'#1D9E75',role:['all','ops']},
+  {id:10,day:27,hour:14,type:'cs',name:'서초 분식',detail:'카드단말기 오류',time:'14:00',addr:'서초구 서초동 66',who:'박철수',whoColor:'#EF9F27',role:['all','ops']},
+  {id:11,day:29,hour:10,type:'meeting',name:'강동 고깃집',detail:'계약 미팅',time:'10:00',addr:'강동구 천호동 77',who:'이준혁',whoColor:'#378ADD',role:['all','sales']},
+];
+
+let role='ops', view='month', selId=null;
+const f=()=>events.filter(e=>e.role.includes(role));
+
+function setRole(r){
+  role=r; selId=null;
+  document.querySelectorAll('.role-tab').forEach((t,i)=>t.classList.toggle('on',['all','ops','sales'][i]===r));
+  render();
+}
+function setView(v){
+  view=v;
+  document.querySelectorAll('.view-tab').forEach((t,i)=>t.classList.toggle('on',['month','week'][i]===v));
+  document.getElementById('view-month').style.display=v==='month'?'':'none';
+  document.getElementById('view-week').style.display=v==='week'?'':'none';
+  if(v==='week') renderWeek();
+}
+function render(){ updateSummary(); renderMonth(); renderList(); renderDetail(); }
+
+function updateSummary(){
+  const ev=f();
+  document.getElementById('s-total').textContent=ev.length;
+  document.getElementById('s-install').textContent=ev.filter(e=>e.type==='install').length;
+  document.getElementById('s-cs').textContent=ev.filter(e=>e.type==='cs').length;
+  document.getElementById('s-meet').textContent=ev.filter(e=>e.type==='meeting').length;
+}
+function renderMonth(){
+  const g=document.getElementById('cal-days'); g.innerHTML='';
+  [26,27,28,29,30].forEach(d=>{ const c=document.createElement('div'); c.className='day-cell other'; c.innerHTML=`<div class="day-num">${d}</div>`; g.appendChild(c); });
+  for(let d=1;d<=31;d++){
+    const c=document.createElement('div');
+    c.className='day-cell'+(d===26?' today':'')+(selId&&f().find(e=>e.id===selId&&e.day===d)?' selected':'');
+    let h=`<div class="day-num">${d}</div>`;
+    f().filter(e=>e.day===d).slice(0,2).forEach(e=>{ h+=`<div class="ev-chip ${e.type}" onclick="sel(${e.id},event)">${e.name.substring(0,8)}</div>`; });
+    c.innerHTML=h; g.appendChild(c);
+  }
+  const rem=(5+31)%7;
+  if(rem>0) for(let d=1;d<=(7-rem);d++){ const c=document.createElement('div'); c.className='day-cell other'; c.innerHTML=`<div class="day-num">${d}</div>`; g.appendChild(c); }
+}
+function renderWeek(){
+  const tc=document.getElementById('time-col');
+  tc.innerHTML=HOURS.map(h=>`<div class="time-slot">${h}</div>`).join('');
+  for(let i=0;i<7;i++){
+    const col=document.getElementById('wc'+i);
+    col.innerHTML=HOURS.map(()=>`<div class="day-slot"></div>`).join('');
+    f().filter(e=>e.day===W_DATES[i]).forEach(e=>{
+      const div=document.createElement('div');
+      div.className=`week-ev ${e.type}`;
+      div.style.top=(e.hour-9)*44+'px';
+      div.style.height='40px';
+      div.innerHTML=`<div style="display:flex;align-items:center;gap:3px;"><div style="width:6px;height:6px;border-radius:50%;background:${e.whoColor};flex-shrink:0;"></div>${e.name.substring(0,7)}</div><div style="font-size:8px;margin-top:1px;">${e.time}</div>`;
+      div.onclick=ev=>sel(e.id,ev);
+      col.appendChild(div);
+    });
+  }
+}
+function renderList(){
+  const list=document.getElementById('ev-list');
+  const ev=f();
+  if(!ev.length){ list.innerHTML='<div class="no-ev">표시할 일정이 없습니다</div>'; return; }
+  list.innerHTML=ev.map(e=>`
+    <div class="ev-row${e.id===selId?' selected':''}" onclick="sel(${e.id},event)">
+      <div class="who-dot" style="background:${e.whoColor};"></div>
+      <span class="ev-badge ${e.type}">${LABEL[e.type]}</span>
+      <div class="ev-name">${e.name}</div>
+      <div class="ev-date">5월 ${e.day}일</div>
+    </div>`).join('');
+}
+function renderDetail(){
+  const body=document.getElementById('detail-body');
+  const head=document.getElementById('detail-head');
+  if(!selId){ head.textContent='일정을 클릭하세요'; body.innerHTML='<div class="detail-empty">달력 또는 목록에서<br>일정을 선택하면<br>상세 정보가 표시됩니다.</div>'; return; }
+  const e=events.find(x=>x.id===selId);
+  head.textContent='일정 상세';
+  body.innerHTML=`
+    <span class="detail-type ${e.type}">${LABEL[e.type]}</span>
+    <div class="detail-name">${e.name}</div>
+    <div class="detail-rows">
+      <div class="detail-row"><div class="detail-key">내용</div><div class="detail-val">${e.detail}</div></div>
+      <div class="detail-row"><div class="detail-key">일시</div><div class="detail-val">5월 ${e.day}일 ${e.time}</div></div>
+      <div class="detail-row"><div class="detail-key">주소</div><div class="detail-val">${e.addr}</div></div>
+      <div class="detail-row"><div class="detail-key">담당자</div><div class="detail-val" style="display:flex;align-items:center;gap:5px;"><div class="who-dot" style="background:${e.whoColor};"></div>${e.who}</div></div>
+    </div>`;
+}
+function sel(id,ev){ if(ev)ev.stopPropagation(); selId=selId===id?null:id; render(); if(view==='week')renderWeek(); }
+
+render();
+</script>
+</body>
+</html>
